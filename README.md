@@ -9,7 +9,7 @@ In PAN-OS, create an EDL object (Objects > External Dynamic Lists) pointing at t
 raw file URL:
 
 ```
-https://raw.githubusercontent.com/<owner>/pan-edl-iplist/main/ip-list.txt
+https://raw.githubusercontent.com/iwdemo2019-ui/pan-edl-iplist/master/ip-list.txt
 ```
 
 Set the list type to **IP List**, pick a refresh interval (e.g. hourly), and PAN-OS
@@ -38,7 +38,7 @@ The Contents API needs the current file's blob SHA to update it, so it's a
 get-then-put:
 
 ```bash
-OWNER="<owner>"
+OWNER="iwdemo2019-ui"
 REPO="pan-edl-iplist"
 FILE="ip-list.txt"
 TOKEN="<github-personal-access-token-with-repo-scope>"
