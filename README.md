@@ -55,6 +55,18 @@ curl -s -X PUT \
   -d "{\"message\":\"Update IP list\",\"content\":\"$CONTENT_B64\",\"sha\":\"$SHA\"}"
 ```
 
+### PowerShell (Windows)
+
+Use [`update-ip-list.ps1`](update-ip-list.ps1):
+
+```powershell
+$env:GITHUB_TOKEN = "github_pat_xxxx"
+.\update-ip-list.ps1 -LocalFile .\new-ip-list.txt
+```
+
+Owner/repo/filename default to this repo's values; override with `-Owner`,
+`-Repo`, `-File` if you fork this for a different list.
+
 ### gh CLI (simpler, from a local clone)
 
 ```bash
