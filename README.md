@@ -61,7 +61,12 @@ Use [`update-ip-list.ps1`](update-ip-list.ps1):
 
 ```powershell
 $env:GITHUB_TOKEN = "github_pat_xxxx"
+
+# from a local file
 .\update-ip-list.ps1 -LocalFile .\new-ip-list.txt
+
+# or inline, no file needed
+.\update-ip-list.ps1 -Lines "198.51.100.10", "203.0.113.0/24"
 ```
 
 Owner/repo/filename default to this repo's values; override with `-Owner`,

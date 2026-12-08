@@ -5,14 +5,23 @@
 .EXAMPLE
   $env:GITHUB_TOKEN = "github_pat_xxxx"
   .\update-ip-list.ps1 -LocalFile .\new-ip-list.txt
+
+.EXAMPLE
+  $env:GITHUB_TOKEN = "github_pat_xxxx"
+  .\update-ip-list.ps1 -Lines "198.51.100.10", "203.0.113.0/24"
 #>
+[CmdletBinding(DefaultParameterSetName = "FromContent")]
 param(
     [string]$Token = $env:GITHUB_TOKEN,
     [string]$Owner = "iwdemo2019-ui",
     [string]$Repo = "pan-edl-iplist",
     [string]$File = "ip-list.txt",
-    [Parameter(Mandatory = $true)]
-    [string]$LocalFile
+
+    [Parameter(ParameterSetName = "FromFile", Mandatory = $true)]
+    [string]$LocalFile,
+
+    [Parameter(ParameterSetName = "FromContent", Mandatory = $true)]
+    [string[]]$Lines
 )
 
 if (-not $Token) {
@@ -28,7 +37,12 @@ $apiUrl = "https://api.github.com/repos/$Owner/$Repo/contents/$File"
 $current = Invoke-RestMethod -Uri $apiUrl -Headers $headers -Method Get
 $sha = $current.sha
 
-$content = Get-Content -Path $LocalFile -Raw -Encoding UTF8
+if ($PSCmdlet.ParameterSetName -eq "FromFile") {
+    $content = Get-Content -Path $LocalFile -Raw -Encoding UTF8
+}
+else {
+    $content = ($Lines -join "`n") + "`n"
+}
 $contentB64 = [Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes($content))
 
 $body = @{
