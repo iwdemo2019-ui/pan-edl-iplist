@@ -32,28 +32,29 @@ entries.)
 
 ## Updating the file via API
 
-### curl + GitHub Contents API
+The Contents API needs the current file's blob SHA to update it, so every
+approach below is a get-then-put under the hood.
 
-The Contents API needs the current file's blob SHA to update it, so it's a
-get-then-put:
+### Linux (bash)
+
+Requires `curl`, `jq`, and `base64` (all present by default on most distros —
+install with e.g. `sudo apt install curl jq` if missing).
+
+Use [`update-ip-list.sh`](update-ip-list.sh):
 
 ```bash
-OWNER="iwdemo2019-ui"
-REPO="pan-edl-iplist"
-FILE="ip-list.txt"
-TOKEN="<github-personal-access-token-with-repo-scope>"
+chmod +x update-ip-list.sh
+export GITHUB_TOKEN="github_pat_xxxx"
 
-SHA=$(curl -s -H "Authorization: Bearer $TOKEN" \
-  "https://api.github.com/repos/$OWNER/$REPO/contents/$FILE" | jq -r .sha)
+# from a local file
+./update-ip-list.sh -f new-ip-list.txt
 
-CONTENT_B64=$(base64 -w0 new-ip-list.txt)
-
-curl -s -X PUT \
-  -H "Authorization: Bearer $TOKEN" \
-  -H "Accept: application/vnd.github+json" \
-  "https://api.github.com/repos/$OWNER/$REPO/contents/$FILE" \
-  -d "{\"message\":\"Update IP list\",\"content\":\"$CONTENT_B64\",\"sha\":\"$SHA\"}"
+# or inline, no file needed
+./update-ip-list.sh -l "198.51.100.10" -l "203.0.113.0/24"
 ```
+
+Owner/repo/path default to this repo's values; override with `-o`, `-r`, `-p`
+if you fork this for a different list.
 
 ### PowerShell (Windows)
 
