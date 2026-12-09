@@ -32,8 +32,9 @@ entries.)
 
 ## Updating the file via API
 
-The Contents API needs the current file's blob SHA to update it, so every
-approach below is a get-then-put under the hood.
+The scripts below **append** the new entries to the existing list rather than
+replacing it: they fetch the current content and SHA, add the new lines to the
+end, and push the combined result back.
 
 ### Linux (bash)
 

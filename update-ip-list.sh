@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Updates ip-list.txt in the pan-edl-iplist GitHub repo via the Contents API.
+# Appends entries to ip-list.txt in the pan-edl-iplist GitHub repo via the
+# Contents API (fetches the existing list, adds the new lines, pushes the result).
 #
 # Examples:
 #   export GITHUB_TOKEN="github_pat_xxxx"
@@ -25,8 +26,8 @@ Options:
   -r REPO    GitHub repo (default: $REPO)
   -p PATH    File path in repo (default: $FILE)
   -t TOKEN   GitHub token (default: \$GITHUB_TOKEN env var)
-  -f FILE    Local file to read new content from
-  -l LINE    Add one line of content (repeatable)
+  -f FILE    Local file with lines to append
+  -l LINE    Add one line to append (repeatable)
 EOF
   exit 1
 }
@@ -49,23 +50,33 @@ if [ -z "$TOKEN" ]; then
 fi
 
 if [ -n "$LOCAL_FILE" ]; then
-  CONTENT=$(cat "$LOCAL_FILE")
+  NEW_CONTENT=$(cat "$LOCAL_FILE")
 elif [ "${#LINES[@]}" -gt 0 ]; then
-  CONTENT=$(printf '%s\n' "${LINES[@]}")
+  NEW_CONTENT=$(printf '%s\n' "${LINES[@]}")
 else
   echo "Provide -f <local-file> or one or more -l <line>." >&2
   exit 1
 fi
 
-SHA=$(curl -s -H "Authorization: Bearer $TOKEN" \
-  "https://api.github.com/repos/$OWNER/$REPO/contents/$FILE" | jq -r .sha)
+CURRENT=$(curl -s -H "Authorization: Bearer $TOKEN" \
+  -H "Accept: application/vnd.github+json" \
+  "https://api.github.com/repos/$OWNER/$REPO/contents/$FILE")
 
-CONTENT_B64=$(printf '%s\n' "$CONTENT" | base64 -w0)
+SHA=$(echo "$CURRENT" | jq -r .sha)
+EXISTING_CONTENT=$(echo "$CURRENT" | jq -r .content | tr -d '\n' | base64 -d)
+
+if [ -n "$EXISTING_CONTENT" ]; then
+  FULL_CONTENT=$(printf '%s\n%s\n' "$EXISTING_CONTENT" "$NEW_CONTENT")
+else
+  FULL_CONTENT=$(printf '%s\n' "$NEW_CONTENT")
+fi
+
+CONTENT_B64=$(printf '%s' "$FULL_CONTENT" | base64 -w0)
 
 RESULT=$(curl -s -X PUT \
   -H "Authorization: Bearer $TOKEN" \
   -H "Accept: application/vnd.github+json" \
   "https://api.github.com/repos/$OWNER/$REPO/contents/$FILE" \
-  -d "{\"message\":\"Update IP list\",\"content\":\"$CONTENT_B64\",\"sha\":\"$SHA\"}")
+  -d "{\"message\":\"Append to IP list\",\"content\":\"$CONTENT_B64\",\"sha\":\"$SHA\"}")
 
 echo "$RESULT" | jq -r '.commit.sha // .message'

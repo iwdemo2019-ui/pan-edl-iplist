@@ -1,6 +1,7 @@
 <#
 .SYNOPSIS
-  Updates ip-list.txt in the pan-edl-iplist GitHub repo via the Contents API.
+  Appends entries to ip-list.txt in the pan-edl-iplist GitHub repo via the
+  Contents API (fetches the existing list, adds the new lines, pushes the result).
 
 .EXAMPLE
   $env:GITHUB_TOKEN = "github_pat_xxxx"
@@ -36,17 +37,27 @@ $apiUrl = "https://api.github.com/repos/$Owner/$Repo/contents/$File"
 
 $current = Invoke-RestMethod -Uri $apiUrl -Headers $headers -Method Get
 $sha = $current.sha
+$existingContent = [System.Text.Encoding]::UTF8.GetString(
+    [Convert]::FromBase64String($current.content -replace '\s', '')
+).TrimEnd("`r", "`n")
 
 if ($PSCmdlet.ParameterSetName -eq "FromFile") {
-    $content = Get-Content -Path $LocalFile -Raw -Encoding UTF8
+    $newContent = (Get-Content -Path $LocalFile -Raw -Encoding UTF8).TrimEnd("`r", "`n")
 }
 else {
-    $content = ($Lines -join "`n") + "`n"
+    $newContent = $Lines -join "`n"
+}
+
+if ($existingContent) {
+    $content = "$existingContent`n$newContent`n"
+}
+else {
+    $content = "$newContent`n"
 }
 $contentB64 = [Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes($content))
 
 $body = @{
-    message = "Update IP list"
+    message = "Append to IP list"
     content = $contentB64
     sha     = $sha
 } | ConvertTo-Json
